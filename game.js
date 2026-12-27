@@ -21,10 +21,16 @@ function save() {
 
 const player = new Audio()
 let promptName = 'more'
-function speak(name) {
+let advanceTimer
+function stopSpeech() {
+  clearTimeout(advanceTimer)
+  player.onended = null
   player.pause()
+}
+function speak(name) {
+  stopSpeech()
   if (muted) return
-  player.src = 'assets/voice/' + name + '.wav'
+  player.src = 'assets/voice/' + name + '.wav?v=2'
   player.play().catch(()=>{})
 }
 
@@ -37,6 +43,10 @@ sound.onclick = () => {
   muted = !muted
   updateSound()
   save()
+  if (advancing && $('.correct')) {
+    if (muted) player.pause()
+    return
+  }
   speak(promptName)
 }
 const expand = $('#expand')
@@ -56,7 +66,7 @@ function updateScore() {
 }
 function showMap() {
   promptName = 'more'
-  player.pause()
+  stopSpeech()
   overlay.hidden = true
   panel.replaceChildren()
   map.inert = false
@@ -142,15 +152,30 @@ function ask() {
         updateScore()
         save()
       }
-      speak(step % 2 === 0 ? 'bravo' : 'great')
-      setTimeout(()=>{
+      const last = step === questions.length
+      const advance = () => {
         if (!button.isConnected) return
-        if (step === questions.length) finish()
+        if (last) finish()
         else ask()
-      },step % 2 === 0 ? 1450 : 1100)
+      }
+      stopSpeech()
+      if (muted || last) {
+        advanceTimer = setTimeout(advance, 850)
+        return
+      }
+      const encouragement = ['great', 'nice', 'bravo', 'yes']
+      speak(encouragement[step-1])
+      // Leave a short pause after the last syllable. Keep going if playback fails.
+      player.onended = () => {
+        clearTimeout(advanceTimer)
+        advanceTimer = setTimeout(advance, 180)
+      }
+      advanceTimer = setTimeout(advance, 2200)
     }
   })
-  speak(promptName)
+  // Introduce a new instruction once. The replay button stays available.
+  if (step === 0 || questions[step-1].sound !== q.sound) speak(promptName)
+  else stopSpeech()
 }
 
 function finish() {

@@ -101,7 +101,7 @@ function makeQuestion(level, topic, step) {
     const digits = [...String(n)].reverse().map(Number)
     const index = n === 1000 ? 3 : step % digits.length
     const parts = digits.map((digit,i)=>`${i===index ? '?' : digit} ${units[i]}`)
-    return {title:`מהי ספרת ה${units[index]}?`, sound:'number', visual:String(n),
+    return {title:`מהי ספרת ה${units[index]}?`, sound:['units','tens','hundreds','thousands'][index], visual:String(n),
       answer:digits[index], options:choices(digits[index],0,9),hint:parts.reverse().join(' · ') }
   }
   if (level === 2 && topic === 1) {
