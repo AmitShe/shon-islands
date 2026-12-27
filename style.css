@@ -162,7 +162,6 @@ main{background-repeat:no-repeat}
  .counting{--size:8vh;gap:2px}
 }
 
-@font-face{font-family:Ktav;src:url(assets/handwriting.ttf) format('truetype');font-display:swap}
 .island{width:41%;height:48%;font-size:clamp(19px,min(3vw,5.5vh),48px)}
 .island.level0{--x:78%;--y:76%}
 .island.level1{--x:22%;--y:76%;--base:#324866;--light:#7394b6;--color:#496c91;--dark:#254467}
@@ -176,15 +175,17 @@ main{background-repeat:no-repeat}
  .island.level1{--x:30%;--y:71%}
  .title{font-size:min(12vw,7.25vh)}
 }
-.handwriting{font-family:Ktav,Rubik,sans-serif;font-weight:400;line-height:1}
-#lessons{display:grid;gap:11px;margin-top:20px}
-.lesson{min-height:58px;gap:.5em;font-size:clamp(16px,4.3vw,22px)}
+#lessons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.lesson{min-height:56px;gap:.32em;padding:5px 9px;font-size:clamp(14px,3.7vw,21px)}
 .lesson:disabled{background:#f2f4f7;color:#496382;border-color:#d4dce0;box-shadow:0 4px #bcc8cf}
-.lesson .handwriting{font-size:1.45em;white-space:pre;color:#06558c;margin:auto}
-.lesson b{font-size:1em;margin:0;width:1.3em}
+.lesson .pair-title{font-weight:750;font-size:1.55em;white-space:pre;color:#06558c;margin:auto}
+.lesson .stage-number{font-size:.83em;font-weight:600}
+.lesson:disabled .pair-title{color:#506580}
+.island:enabled .rating{display:grid;grid-template-columns:repeat(7,1fr);padding-block:.35em .24em}
+.lesson b{font-size:1em;margin:0;width:1.3em;flex:none}
 .lesson:enabled b{font-size:1.45em;width:.9em}
 .letter-tabs{display:flex;justify-content:center;gap:2%;margin:18px 0}
-.letter-tabs button{background:white;border:2px solid #d1e2eb;border-radius:18px;width:18%;height:clamp(56px,9vh,82px);font-size:clamp(34px,9vw,52px);box-shadow:0 4px #c5d6df}
+.letter-tabs button{font-weight:750;background:white;border:2px solid #d1e2eb;border-radius:18px;width:32%;height:clamp(56px,9vh,82px);font-size:clamp(34px,9vw,52px);box-shadow:0 4px #c5d6df}
 .letter-tabs button[aria-pressed=true]{background:#0f948e;color:white;border-color:#007971;box-shadow:0 4px #045661}
 #example{display:block;width:100%;margin:22px 0;background:#e5f8ff;border:2px solid #b3e6ef;border-radius:24px;padding:10px}
 .word-card{display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;gap:8px;width:100%}
@@ -192,16 +193,16 @@ main{background-repeat:no-repeat}
 .word-card .word-art,.word-card .sticker{width:min(28vw,18vh,140px)}
 .word-card .example{font:700 clamp(30px,8vw,48px)/1.2 Rubik,sans-serif}
 .word-card em{font-style:normal;color:#c5421a}
-.big-letter{font-size:clamp(96px,min(30vw,20vh),175px);color:#0a6d9f}
+.big-letter{font-weight:750;line-height:1;font-size:clamp(96px,min(30vw,20vh),175px);color:#0a6d9f}
 #example .example{grid-column:1/-1}
 #practice{width:100%;background:#0c908a;box-shadow:0 4px #05605c;border-color:white;color:white}
 #practice:hover{transform:none}
-.word-game .options .answer{font:inherit;font-size:clamp(40px,11vw,63px);-webkit-text-stroke:0;text-shadow:none}
+.word-game .options .answer{font:750 clamp(40px,11vw,63px)/1 Rubik,sans-serif;width:40%;-webkit-text-stroke:0;text-shadow:none}
 .word-game .visual{flex-direction:column}
 .word-game .visual .word-card{display:flex;flex-direction:column}
 .word-game .visual .word-card .example{font-size:clamp(30px,8vw,38px)}
 .abc-order,.word-clue{display:flex;align-items:center;justify-content:center;gap:.27em}
-.abc-order{font-size:clamp(54px,14vw,78px)}
+.abc-order{line-height:1.1;font-size:clamp(54px,14vw,78px)}
 .abc-order .missing{color:#0b78ab;border-bottom:3px dashed}
 .word-clue{font-size:24px}
 .word-clue .word-art,.word-clue .sticker{width:46px}
@@ -221,11 +222,18 @@ main{background-repeat:no-repeat}
 }
 @media(max-height:500px) and (orientation:landscape){
  .word-game .visual{flex-direction:row;gap:20px}
- .abc-order,.big-letter{font-size:57px}
+ .abc-order,.big-letter{font-weight:750;line-height:1;font-size:57px}
  #example .example{grid-column:auto}
  #example .word-card{grid-template-columns:repeat(3,1fr)}
  #example{padding:3px}
+ #lessons{grid-template-columns:repeat(3,minmax(0,1fr))}
  .letter-tabs button{height:46px;font-size:32px}
  .word-game .options .answer{font-size:36px}
  .word-game .actions .link{padding:5px}
+}
+
+@media(max-width:370px){
+ .lesson{font-size:14px;min-height:46px;padding:5px;gap:4px}
+ .lesson .pair-title{font-size:1.35em;white-space:normal}
+ #lessons{gap:9px}
 }

@@ -7,10 +7,10 @@ const alphabet = [
   ['שמש',12], ['תות',13]
 ].map(([word,id,existing])=>({word,letter:word[0],id,existing}))
 
-const lessons = [[0,4],[4,8],[8,12],[12,17],[17,22]].map(([start,end])=>({
-  title:alphabet.slice(start,end).map(entry=>entry.letter).join('  '),
-  ids:Array.from({length:end-start},(_,i)=>start+i)
-}))
+const lessons = Array.from({length:alphabet.length/2},(_,i)=>{
+  const ids = [2*i, 2*i+1]
+  return { ids, title:ids.map(id=>alphabet[id].letter).join('  ') }
+})
 
 function illustration(index) {
   const {word,id,existing} = alphabet[index]
@@ -21,7 +21,7 @@ function illustration(index) {
 function wordCard(index, study = false) {
   const {letter,word} = alphabet[index]
   return `<div class="word-card" dir="rtl">
-    ${study ? `<span class="big-letter handwriting">${letter}</span>` : ''}
+    ${study ? `<span class="big-letter">${letter}</span>` : ''}
     ${illustration(index)}
     <span class="example"><em>${letter}</em>${word.slice(1)}</span>
   </div>`
@@ -29,26 +29,23 @@ function wordCard(index, study = false) {
 
 function lessonQuestions(unit) {
   const {ids} = lessons[unit]
+  const letters = ids.map(id=>alphabet[id].letter)
   const practice = shuffle(ids).map(i=>{
     const {letter,word} = alphabet[i]
-    const distractors = shuffle(ids.filter(id=>id!==i)).slice(0,2)
     return {
       title:'באיזו אות מתחילה המילה?', sound:'initial-'+i, reveal:'letter-'+i,
-      visual:wordCard(i), answer:letter, options:shuffle([i,...distractors]).map(id=>alphabet[id].letter),
+      visual:wordCard(i), answer:letter, options:shuffle(letters),
       hint:`${letter} כמו ${word}. נסתכל על האות הצבעונית בצד ימין.`
     }
   })
-  // Walk forward from the right in Hebrew. Never skip the first letter of a new group.
-  const next = pick(ids.filter(i=>i>0))
-  const sequence = alphabet.slice(Math.max(0,next-2),next)
-  const {letter,word} = alphabet[next]
-  const others = shuffle(ids.filter(id=>id!==next)).slice(0,2)
+  const [first,second] = letters
+  const {word} = alphabet[ids[1]]
   practice.push({
-    title:'איזו אות באה אחר כך?', sound:'following', reveal:'letter-'+next,
-    visual:`<div class="abc-order handwriting" dir="rtl">${sequence.map(item=>`<span>${item.letter}</span>`).join('')}<span class="missing">?</span></div>
-      <div class="word-clue" dir="rtl">${illustration(next)} ${word}</div>`,
-    answer:letter, options:shuffle([next,...others]).map(id=>alphabet[id].letter),
-    hint:`אחרי ${sequence.at(-1).letter} באה ${letter}, כמו ${word}.`
+    title:'איזו אות באה אחר כך?', sound:'following', reveal:'letter-'+ids[1],
+    visual:`<div class="abc-order" dir="rtl"><span>${first}</span><span class="missing">?</span></div>
+      <div class="word-clue" dir="rtl">${illustration(ids[1])} ${word}</div>`,
+    answer:second, options:shuffle(letters),
+    hint:`אחרי ${first} באה ${second}, כמו ${word}.`
   })
   return practice
 }

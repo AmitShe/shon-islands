@@ -4,12 +4,26 @@ const overlay = $('#overlay')
 const panel = $('#panel')
 const sound = $('#sound')
 const storageKey = 'shon.islands.v1'
+// IDs 0–11 are original activities. The former five groups used 12–16.
+const firstGradeCounting = 17
+const firstPair = 18
+const lessonStar = unit => firstPair + unit
+function restoreStars(saved) {
+  const result = new Set(saved.filter(id=>Number.isInteger(id) && id >= 0 && id < firstPair + lessons.length))
+  // Credit every complete pair already learned in the old groups of 4, 4, 4, 5 and 5.
+  const oldEnds = [4,8,12,17,22]
+  oldEnds.forEach((end,i)=>{
+    if (!result.delete(12+i)) return
+    for (let unit=0;unit<Math.floor(end/2);unit++) result.add(lessonStar(unit))
+  })
+  return result
+}
 let stars = new Set()
 let muted = false
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey))
   if (saved) {
-    stars = new Set(saved.stars.filter(id => Number.isInteger(id) && id >= 0 && id < 13 + lessons.length))
+    stars = restoreStars(saved.stars)
     muted = saved.muted === true
   }
 } catch {}
@@ -60,14 +74,12 @@ let topic = 0
 let questions = []
 let step = 0
 let advancing = false
-// Keep IDs 0–11 for the original three topics on each island, including hidden islands.
 const letterTopic = 3
-const lessonStar = unit => 12 + unit
 const isLetters = (grade,index) => grade === 0 && index === letterTopic
 const canPlay = i => levels[i] && !levels[i].hidden && !levels[i].locked
 function topicIds(i,j) {
   if (isLetters(i,j)) return lessons.map((_,k)=>lessonStar(k))
-  return [j === 3 ? 12 + lessons.length : i*3+j]
+  return [j === 3 ? firstGradeCounting : i*3+j]
 }
 function levelIds(i) {
   return levels[i].topics.flatMap((_,j)=>topicIds(i,j))
@@ -137,26 +149,28 @@ function showTopics() {
 function showLessons() {
   if (!canPlay(level) || !isLetters(level,topic)) return
   promptName = 'how'
-  showPanel(`<div class="grade">גן חובה</div><h2>אותיות בכתב יד</h2>
+  showPanel(`<div class="grade">גן חובה</div><h2>אותיות דפוס</h2>
     <div id="lessons">${lessons.map(({title},i)=>{
       const open = i === 0 || stars.has(lessonStar(i-1))
-      return `<button class="topic lesson" ${open?'':'disabled'}>${star(stars.has(lessonStar(i)))}
-        <span>שלב ${i+1}</span><span class="handwriting">${title}</span>
+      return `<button class="topic lesson" aria-label="שלב ${i+1}, ${title}" ${open?'':'disabled'}>${star(stars.has(lessonStar(i)))}
+        <span class="stage-number">${i+1}</span><span class="pair-title">${title}</span>
         <b aria-hidden="true">${open?'‹':'🔒'}</b></button>`
     }).join('')}</div>
     <p>כל כוכב פותח את השלב הבא.</p>
     <button class="link" id="toTopics">חזרה לפעילויות</button>`)
   $('#toTopics').onclick = showTopics
   document.querySelectorAll('.lesson').forEach((button,i)=>button.onclick=()=>study(i))
+  const next = lessons.findIndex((_,i)=>!stars.has(lessonStar(i)))
+  if (next > 0) document.querySelectorAll('.lesson')[next].scrollIntoView({block:'nearest'})
   speak(promptName)
 }
 function study(i) {
   if (!canPlay(level) || !isLetters(level,topic) || !lessons[i] || (i>0 && !stars.has(lessonStar(i-1)))) return
   unit = i
   const ids = lessons[i].ids
-  showPanel(`<div class="grade">אותיות בכתב יד · שלב ${i+1}</div>
+  showPanel(`<div class="grade">אותיות דפוס · שלב ${i+1}</div>
     <h2>נכיר את האותיות</h2>
-    <div class="letter-tabs">${ids.map(index=>`<button class="handwriting" aria-label="${alphabet[index].letter} כמו ${alphabet[index].word}">${alphabet[index].letter}</button>`).join('')}</div>
+    <div class="letter-tabs">${ids.map(index=>`<button aria-label="${alphabet[index].letter} כמו ${alphabet[index].word}">${alphabet[index].letter}</button>`).join('')}</div>
     <button id="example" aria-live="polite"></button>
     <button class="topic" id="practice">מתחילים לשחק</button>
     <button class="link" id="toLessons">חזרה לשלבים</button>`)
@@ -201,7 +215,7 @@ function ask() {
     <div class="actions"><button id="hint" class="link">רמז</button><button id="repeat" class="link">שמיעה חוזרת</button></div>`)
   if (q.reveal) {
     panel.classList.add('word-game')
-    $('.options').classList.add('handwriting')
+    $('.options').dir = 'rtl'
   }
   $('#repeat').onclick = ()=>speak(q.sound)
   $('#hint').onclick = () => {
@@ -290,7 +304,11 @@ function finish() {
 document.addEventListener('keydown',event=>{
   if (overlay.hidden || event.repeat) return
   if (event.key==='Escape') back()
-  if (/^[1-3]$/.test(event.key)) document.querySelectorAll('.answer')[Number(event.key)-1]?.click()
+  if (/^[1-3]$/.test(event.key)) {
+    const buttons = document.querySelectorAll('.answer')
+    const i = Number(event.key)-1
+    buttons[$('.word-game') ? buttons.length-1-i : i]?.click()
+  }
 })
 updateSound()
 updateScore()
