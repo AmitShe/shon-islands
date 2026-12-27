@@ -45,29 +45,78 @@ const fish = `<svg viewBox="0 0 70 48" aria-hidden="true">
   <path d="M6 28Q10 32 14 28" fill="none" stroke="#832f17" stroke-width="2" stroke-linecap="round"/>
 </svg>`
 
-function kindergarten(topic, step) {
-  if (topic === 0) {
-    const n = random(...[[1,3],[4,5],[6,10],[11,15],[16,20]][step])
-    const groups = []
-    for (let i = 0; i < n; i += 5) {
-      const row = Array.from({length: Math.min(5, n-i)}, (_, j) =>
-        `<span>${fish}<small>${i+j+1}</small></span>`).join('')
-      groups.push(`<div>${row}</div>`)
-    }
-    return { title:'כמה דגים יש כאן?', sound:'count', visual:`<div class="fish">${groups.join('')}</div>`,
-      answer:n, options:choices(n, 1, 20), hint:'נספור את הדגים לפי הסדר.' }
+// Sprite positions follow the rows of favorites.webp. Each group appears once per round.
+const favorites = [
+  ['כלב', 'כלבים', 'dogs'],
+  ['חתול', 'חתולים', 'cats'],
+  ['טרקטור', 'טרקטורים', 'tractors'],
+  ['מטוס', 'מטוסים', 'planes'],
+  ['מנוף', 'מנופים', 'cranes'],
+  ['דינוזאור ירוק', 'דינוזאורים', 'dinosaurs'],
+  ['דינוזאור ארוך צוואר', 'דינוזאורים', 'dinosaurs'],
+  ['דינוזאור עם קרניים', 'דינוזאורים', 'dinosaurs'],
+  ['גיבורת על', 'גיבורי על', 'heroes'],
+  ['רובוט', 'רובוטים', 'robots'],
+  ['עכביש עם גלימה', 'גיבורי על', 'heroes'],
+  ['גיבור סלע', 'גיבורי על', 'heroes'],
+  ['קיפוד', 'קיפודים', 'hedgehogs'],
+  ['מכונית מרוץ', 'מכוניות', 'cars'],
+  ['בית פטרייה', 'בתים', 'houses'],
+  ['כוכב', 'כוכבים', 'stars']
+]
+const fishId = favorites.length
+favorites.push(['דג', 'דגים', 'count'])
+const groups = [[0,1,fishId],[2,3,4],[5,6,7],[8,9,10,11],[12,13,14,15]]
+function castBags() {
+  return groups.map(group=>shuffle(group))
+}
+const countingBags = castBags()
+// Begin the first round with a pet. Fish come after the first dog and cat.
+countingBags[0] = [fishId,...shuffle([0,1])]
+const puzzleBags = castBags()
+function nextCast(bags) {
+  return shuffle(groups.map((group,i)=>{
+    if (!bags[i].length) bags[i] = shuffle(group)
+    return bags[i].pop()
+  }))
+}
+
+function sticker(id, shadow = false) {
+  if (id === fishId) return fish
+  const x = (id%4)*100/3
+  const y = Math.floor(id/4)*100/3
+  return `<span role="img" aria-label="${favorites[id][0]}" class="sticker${shadow?' silhouette':''}" style="--pos:${x}% ${y}%"></span>`
+}
+
+function counting(step, id) {
+  const n = random(...[[1,3],[4,5],[6,10],[11,15],[16,20]][step])
+  const [,plural,sound] = favorites[id]
+  const rows = []
+  for (let start = 0; start < n; start += 5) {
+    const row = Array.from({length: Math.min(5,n-start)}, (_,i) =>
+      `<span class="item">${sticker(id)}<small>${start+i+1}</small></span>`).join('')
+    rows.push(`<div>${row}</div>`)
   }
-  const ids = shuffle([0,1,2,3,4])
+  return { title:`כמה ${plural} יש כאן?`, sound, visual:`<div class="counting">${rows.join('')}</div>`,
+    answer:n, options:choices(n,1,20), hint:'נספור לפי הסדר. בכל שורה מלאה יש חמישה.' }
+}
+
+function kindergarten(topic, step, cast) {
+  if (topic === 0) return counting(step,cast[step])
+  const illustrated = step % 2 === 0
+  const ids = illustrated ? [cast[step],...shuffle(cast.filter(id=>id!==cast[step]))] : shuffle([0,1,2,3,4])
+  const picture = illustrated ? sticker : shape
   if (topic === 1) {
     const answer = ids[0]
-    return { title:'איזו צורה מתאימה לצל?', sound:'shape', visual:shape(answer,true),
-      answer, options:shuffle(ids.slice(0,3)), pictures:true, hint:'נחפש את אותה צורה. אפשר להתעלם מהצבע.' }
+    return { title:illustrated?'מי מתאים לצל?':'איזו צורה מתאימה לצל?', sound:illustrated?'shadow':'shape',
+      visual:picture(answer,true), answer, options:shuffle(ids.slice(0,3)), picture,
+      hint:'נחפש את אותה צורה. אפשר להתעלם מהצבע.' }
   }
   const pattern = [[0,1],[0,1],[0,0,1],[0,1,2],[0,1,1]][step]
   const sequence = [...pattern,...pattern].map(i => ids[i])
   const answer = sequence.pop()
-  return { title:'מה בא אחר כך?', sound:'pattern', visual:sequence.map(i=>shape(i)).join('') + blank,
-    answer, options:shuffle(ids.slice(0,3)), pictures:true, hint:'נתחיל מצד שמאל. נראה איך הצורות חוזרות על עצמן.' }
+  return { title:'מה בא אחר כך?', sound:'pattern', visual:sequence.map(i=>picture(i)).join('') + blank,
+    answer, options:shuffle(ids.slice(0,3)), picture, hint:'נתחיל מצד שמאל. נראה מה חוזר על עצמו.' }
 }
 
 const blank = '<span class="blank">?</span>'
@@ -79,14 +128,46 @@ function arithmetic(a, op, b, hint, vertical = false) {
   return { title:'מה התשובה?', sound:'solve', visual, answer, options:choices(answer), hint }
 }
 
-function makeQuestion(level, topic, step) {
-  if (level === 0) return kindergarten(topic,step)
+// The picture shows what the hero collects. The numbers are in the exercise.
+const stories = [
+  ['ספיידרמן', 9, 'רובוטים'],
+  ['איירון מן', 3, 'מטוסים'],
+  ['הענק הירוק', 2, 'טרקטורים'],
+  ['סוניק', 15, 'כוכבים'],
+  ['מריו', 13, 'מכוניות מרוץ'],
+  ['לואיג׳י', 14, 'בתי פטרייה'],
+  ['יושי', 5, 'דינוזאורים'],
+  ['הנסיכה פיץ׳', 1, 'חתולים'],
+  ['טיילס', 4, 'מנופים'],
+  ['שון', 0, 'כלבים']
+]
+function storyProblem(question, [name, id, items], a, op, b) {
+  const amount = a === 1 ? favorites[id][0] : `${a} ${items}`
+  const lines = {
+    '+': `באוסף של ${name} יש ${amount}. נוספו עוד ${b}. כמה יש עכשיו?`,
+    '−': `באוסף של ${name} יש ${amount}. נמסרו ${b} לחברים. כמה נשארו?`,
+    '×': `באוסף של ${name} יש ${a} קבוצות של ${b} ${items}. כמה יש בסך הכול?`,
+    '÷': `באוסף של ${name} יש ${a} ${items} ב־${b} קבוצות שוות. כמה יש בכל קבוצה?`
+  }
+  question.story = `<div class="story">${sticker(id)}<span>${lines[op]}</span></div>`
+  return question
+}
+
+function makeQuestion(level, topic, step, cast, hero) {
+  if (level === 0) {
+    const q = kindergarten(topic,step,cast)
+    if (topic === 0) q.caption = `סופרים עם ${hero[0]}`
+    return q
+  }
   if (level === 1 && topic === 0) {
     const total = random(step < 2 ? 3 : 11, step < 2 ? 10 : 20)
     const part = random(1,total-1)
-    return step % 2 === 0
+    const exercise = step % 2 === 0
       ? arithmetic(total-part,'+',part,`נתחיל ב־${total-part} ונתקדם ${part} צעדים.`)
       : arithmetic(total,'−',part,`נתחיל ב־${total} ונחזור ${part} צעדים אחורה.`)
+    return step % 2 === 0
+      ? storyProblem(exercise,hero,total-part,'+',part)
+      : storyProblem(exercise,hero,total,'−',part)
   }
   if (level === 1 && topic === 2) {
     const a = random(1,99)
@@ -118,19 +199,25 @@ function makeQuestion(level, topic, step) {
   const divide = level === 3 && (topic === 1 || (vertical && step % 2 === 1))
   const b = level === 2 ? pick([2,5,10]) : random(2,10)
   const a = vertical ? random(11,99) : random(1,10)
-  if (divide) return arithmetic(a*b,'÷',b,`איזה מספר כפול ${b} נותן ${a*b}?`)
+  if (divide) return storyProblem(arithmetic(a*b,'÷',b,`איזה מספר כפול ${b} נותן ${a*b}?`),hero,a*b,'÷',b)
   const hint = vertical
     ? `נכפול קודם את ספרת היחידות ב־${b}, ואז את העשרות. נזכור להעביר עשרות אם צריך.`
     : `נחבר את המספר ${a} לעצמו ${b} פעמים בסך הכול.`
-  return arithmetic(a,'×',b,hint,vertical)
+  const exercise = arithmetic(a,'×',b,hint,vertical)
+  return vertical ? exercise : storyProblem(exercise,hero,a,'×',b)
 }
 
 function roundQuestions(level,topic) {
   const questions = []
+  const cast = level === 0 ? nextCast(topic === 0 ? countingBags : puzzleBags) : []
+  // Include one Marvel hero and both racing and platforming favorites.
+  const heroes = shuffle([
+    pick(stories.slice(0,3)), stories[3], stories[4], ...shuffle(stories.slice(5)).slice(0,2)
+  ])
   for (let i=0; i<5; i++) {
     let q
     for (let attempt=0; attempt<20; attempt++) {
-      q = makeQuestion(level,topic,i)
+      q = makeQuestion(level,topic,i,cast,heroes[i])
       if (!questions.some(prev => prev.visual === q.visual && prev.answer === q.answer)) break
     }
     questions.push(q)

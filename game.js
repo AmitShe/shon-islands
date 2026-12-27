@@ -121,11 +121,12 @@ function ask() {
   advancing = false
   const q = questions[step]
   promptName = q.sound
-  showPanel(`<div class="grade">${levels[level].grade} · ${levels[level].topics[topic]}</div>
+  showPanel(`<div class="grade">${q.caption || levels[level].grade + " · " + levels[level].topics[topic]}</div>
     <div class="steps" aria-label="שאלה ${step+1} מתוך 5">${questions.map((_,i)=>`<i class="${i<step?'done':i===step?'current':''}"></i>`).join('')}</div>
     <h2>${q.title}</h2>
+    ${q.story || ''}
     <div class="visual ${q.sequence?'series':''}" dir="ltr">${q.visual}</div>
-    <div class="options" dir="ltr">${q.options.map(value=>`<button class="answer">${q.pictures?shape(value):value}</button>`).join('')}</div>
+    <div class="options" dir="ltr">${q.options.map(value=>`<button class="answer">${q.picture?q.picture(value):value}</button>`).join('')}</div>
     <p id="feedback" role="status"></p>
     <div class="actions"><button id="hint" class="link">רמז</button><button id="repeat" class="link">שמיעה חוזרת</button></div>`)
   $('#repeat').onclick = ()=>speak(q.sound)
