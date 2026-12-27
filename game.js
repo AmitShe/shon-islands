@@ -9,7 +9,7 @@ let muted = false
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey))
   if (saved) {
-    stars = new Set(saved.stars.filter(id => Number.isInteger(id) && id >= 0 && id < 12))
+    stars = new Set(saved.stars.filter(id => Number.isInteger(id) && id >= 0 && id < 13 + lessons.length))
     muted = saved.muted === true
   }
 } catch {}
@@ -60,9 +60,26 @@ let topic = 0
 let questions = []
 let step = 0
 let advancing = false
+// Keep IDs 0–11 for the original three topics on each island, including hidden islands.
+const letterTopic = 3
+const lessonStar = unit => 12 + unit
+const isLetters = (grade,index) => grade === 0 && index === letterTopic
+const canPlay = i => levels[i] && !levels[i].hidden && !levels[i].locked
+function topicIds(i,j) {
+  if (isLetters(i,j)) return lessons.map((_,k)=>lessonStar(k))
+  return [j === 3 ? 12 + lessons.length : i*3+j]
+}
+function levelIds(i) {
+  return levels[i].topics.flatMap((_,j)=>topicIds(i,j))
+}
+const activeIds = levels.flatMap((_,i)=>canPlay(i)?levelIds(i):[])
+const earnedCount = ids => ids.filter(id=>stars.has(id)).length
+const topicDone = (i,j) => topicIds(i,j).every(id=>stars.has(id))
+let unit = 0
 function updateScore() {
-  $('#total').textContent = stars.size
-  $('#score').setAttribute('aria-label', `${stars.size} כוכבים מתוך 12`)
+  const total = earnedCount(activeIds)
+  $('#total').textContent = total
+  $('#score').setAttribute('aria-label', `${total} כוכבים מתוך ${activeIds.length}`)
 }
 function showMap() {
   promptName = 'more'
@@ -70,16 +87,19 @@ function showMap() {
   overlay.hidden = true
   panel.replaceChildren()
   map.inert = false
-  $('#islands').innerHTML = levels.map(({grade,name,topics},i) => {
-    const earned = topics.map((_,j)=>stars.has(i*3+j))
-    return `<button class="island level${i}" aria-label="${grade}, ${name}, ${earned.filter(Boolean).length} מתוך 3 כוכבים">
-      <span class="label">${grade}</span>
-      <span class="rating">${earned.map(star).join('')}</span>
+  $('#islands').innerHTML = levels.map(({grade,name,locked,hidden},i) => {
+    if (hidden) return ''
+    const ids = levelIds(i)
+    const status = locked ? 'נעולה' : `${earnedCount(ids)} מתוך ${ids.length} כוכבים`
+    const lock = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="3" y="9" width="18" height="14" rx="4" fill="currentColor"/><path d="M12 14v4" stroke="#384e70" stroke-width="3" stroke-linecap="round"/></svg>'
+    return `<button class="island level${i}" data-level="${i}" aria-label="${grade}, ${name}, ${status}" ${locked?'disabled':''}>
+      <span class="label">${locked?lock:''}${grade}</span>
+      <span class="rating">${locked?'נעולה':ids.map(id=>star(stars.has(id))).join('')}</span>
     </button>`
   }).join('')
-  document.querySelectorAll('.island').forEach((button,i)=>{
+  document.querySelectorAll('.island:enabled').forEach(button=>{
     button.onclick = () => {
-      level = i
+      level = Number(button.dataset.level)
       showTopics()
     }
   })
@@ -96,43 +116,98 @@ function showPanel(content) {
 function back() {
   if ($('#topics')) {
     showMap()
-    document.querySelectorAll('.island')[level].focus()
-  } else showTopics()
+    $(`.island.level${level}`).focus()
+  } else if ($('#lessons')) showTopics()
+  else if (isLetters(level,topic)) showLessons()
+  else showTopics()
 }
 function showTopics() {
+  if (!canPlay(level)) return showMap()
   const island = levels[level]
   promptName = 'choose'
   showPanel(`<div class="grade">${island.grade}</div>
     <h2>${island.name}</h2>
     <div id="topics">${island.topics.map((name,i)=>`
-    <button class="topic">${star(stars.has(level*3+i))}<span>${name}</span><b aria-hidden="true">‹</b></button>`).join('')}</div>
+    <button class="topic">${star(topicDone(level,i))}<span>${name}</span><b aria-hidden="true">‹</b></button>`).join('')}</div>
     <button class="link" id="home">חזרה למפה</button>`)
   $('#home').onclick = showMap
   document.querySelectorAll('.topic').forEach((button,i)=>button.onclick = ()=>start(i))
   speak(promptName)
 }
+function showLessons() {
+  if (!canPlay(level) || !isLetters(level,topic)) return
+  promptName = 'how'
+  showPanel(`<div class="grade">גן חובה</div><h2>אותיות בכתב יד</h2>
+    <div id="lessons">${lessons.map(({title},i)=>{
+      const open = i === 0 || stars.has(lessonStar(i-1))
+      return `<button class="topic lesson" ${open?'':'disabled'}>${star(stars.has(lessonStar(i)))}
+        <span>שלב ${i+1}</span><span class="handwriting">${title}</span>
+        <b aria-hidden="true">${open?'‹':'🔒'}</b></button>`
+    }).join('')}</div>
+    <p>כל כוכב פותח את השלב הבא.</p>
+    <button class="link" id="toTopics">חזרה לפעילויות</button>`)
+  $('#toTopics').onclick = showTopics
+  document.querySelectorAll('.lesson').forEach((button,i)=>button.onclick=()=>study(i))
+  speak(promptName)
+}
+function study(i) {
+  if (!canPlay(level) || !isLetters(level,topic) || !lessons[i] || (i>0 && !stars.has(lessonStar(i-1)))) return
+  unit = i
+  const ids = lessons[i].ids
+  showPanel(`<div class="grade">אותיות בכתב יד · שלב ${i+1}</div>
+    <h2>נכיר את האותיות</h2>
+    <div class="letter-tabs">${ids.map(index=>`<button class="handwriting" aria-label="${alphabet[index].letter} כמו ${alphabet[index].word}">${alphabet[index].letter}</button>`).join('')}</div>
+    <button id="example" aria-live="polite"></button>
+    <button class="topic" id="practice">מתחילים לשחק</button>
+    <button class="link" id="toLessons">חזרה לשלבים</button>`)
+  const buttons = document.querySelectorAll('.letter-tabs button')
+  function select(index) {
+    buttons.forEach((button,j)=>button.setAttribute('aria-pressed',index===ids[j]))
+    $('#example').innerHTML = wordCard(index,true)
+    promptName = 'letter-'+index
+    speak(promptName)
+  }
+  buttons.forEach((button,j)=>button.onclick = ()=>select(ids[j]))
+  $('#example').onclick = ()=>speak(promptName)
+  $('#toLessons').onclick = showLessons
+  $('#practice').onclick = () => {
+    questions = lessonQuestions(unit)
+    step = 0
+    ask()
+  }
+  select(ids[0])
+}
+
 function start(i) {
+  if (!canPlay(level) || !levels[level].topics[i]) return
   topic = i
+  if (isLetters(level,topic)) return showLessons()
   questions = roundQuestions(level,topic)
   step = 0
   ask()
 }
 function ask() {
+  if (!canPlay(level)) return showMap()
   advancing = false
   const q = questions[step]
   promptName = q.sound
   showPanel(`<div class="grade">${q.caption || levels[level].grade + " · " + levels[level].topics[topic]}</div>
-    <div class="steps" aria-label="שאלה ${step+1} מתוך 5">${questions.map((_,i)=>`<i class="${i<step?'done':i===step?'current':''}"></i>`).join('')}</div>
+    <div class="steps" aria-label="שאלה ${step+1} מתוך ${questions.length}">${questions.map((_,i)=>`<i class="${i<step?'done':i===step?'current':''}"></i>`).join('')}</div>
     <h2>${q.title}</h2>
     ${q.story || ''}
     <div class="visual ${q.sequence?'series':''}" dir="ltr">${q.visual}</div>
     <div class="options" dir="ltr">${q.options.map(value=>`<button class="answer">${q.picture?q.picture(value):value}</button>`).join('')}</div>
     <p id="feedback" role="status"></p>
     <div class="actions"><button id="hint" class="link">רמז</button><button id="repeat" class="link">שמיעה חוזרת</button></div>`)
+  if (q.reveal) {
+    panel.classList.add('word-game')
+    $('.options').classList.add('handwriting')
+  }
   $('#repeat').onclick = ()=>speak(q.sound)
   $('#hint').onclick = () => {
     panel.classList.add('help')
     $('#feedback').textContent = q.hint
+    if (q.reveal) speak(q.reveal)
   }
   document.querySelectorAll('.answer').forEach((button,i)=>{
     button.onclick = () => {
@@ -140,7 +215,7 @@ function ask() {
       if (q.options[i] !== q.answer) {
         button.disabled = true
         $('#hint').click()
-        speak('tryagain')
+        if (!q.reveal) speak('tryagain')
         return
       }
       advancing = true
@@ -149,7 +224,7 @@ function ask() {
       $('#hint').disabled = $('#repeat').disabled = true
       step++
       if (step === questions.length) {
-        stars.add(level*3+topic)
+        stars.add(q.reveal ? lessonStar(unit) : topicIds(level,topic)[0])
         updateScore()
         save()
       }
@@ -160,18 +235,22 @@ function ask() {
         else ask()
       }
       stopSpeech()
-      if (muted || last) {
+      if (q.reveal) {
+        $('#feedback').textContent = q.hint.split('. ')[0]
+        panel.classList.add('help')
+      }
+      if (muted || (last && !q.reveal)) {
         advanceTimer = setTimeout(advance, 850)
         return
       }
       const encouragement = ['great', 'nice', 'bravo', 'yes']
-      speak(encouragement[step-1])
+      speak(q.reveal || encouragement[step-1])
       // Leave a short pause after the last syllable. Keep going if playback fails.
       player.onended = () => {
         clearTimeout(advanceTimer)
         advanceTimer = setTimeout(advance, 180)
       }
-      advanceTimer = setTimeout(advance, 2200)
+      advanceTimer = setTimeout(advance, q.reveal ? 4300 : 2200)
     }
   })
   // Introduce a new instruction once. The replay button stays available.
@@ -181,11 +260,25 @@ function ask() {
 
 function finish() {
   promptName = 'won'
-  const complete = levels[level].topics.every((_,i)=>stars.has(level*3+i))
-  const next = levels[level].topics.findIndex((_,i)=>!stars.has(level*3+i))
+  if (isLetters(level,topic)) {
+    const last = unit === lessons.length-1
+    showPanel(`<div class="prize">${star(true)}</div>
+      <h2>כל הכבוד, שון!</h2>
+      <p>${last?'הכרת את כל 22 האותיות!':`סיימת את שלב ${unit+1}! השלב הבא פתוח.`}</p>
+      <button class="topic" id="next">${last?'חזרה לפעילויות':`לשלב ${unit+2}`}</button>
+      <button class="link" id="again">לשחק שוב</button>
+      <button class="link" id="home">חזרה למפה</button>`)
+    $('#next').onclick = last ? showTopics : ()=>study(unit+1)
+    $('#again').onclick = ()=>study(unit)
+    $('#home').onclick = showMap
+    speak(promptName)
+    return
+  }
+  const complete = levels[level].topics.every((_,i)=>topicDone(level,i))
+  const next = levels[level].topics.findIndex((_,i)=>!topicDone(level,i))
   showPanel(`<div class="prize">${star(true)}</div>
     <h2>כל הכבוד, שון!</h2>
-    <p>${stars.size===12 ? 'אספת את כל 12 הכוכבים!' : complete ? 'אספת את כל הכוכבים באי!' : 'פתרת את כל חמש השאלות!'}</p>
+    <p>${earnedCount(activeIds)===activeIds.length ? 'אספת את כל הכוכבים!' : complete ? 'אספת את כל הכוכבים באי!' : 'פתרת את כל השאלות!'}</p>
     <button class="topic" id="next">${complete?'חזרה למפה':levels[level].topics[next]}</button>
     <button class="link" id="again">לשחק שוב</button>
     ${complete?'':'<button id="home" class="link">חזרה למפה</button>'}`)

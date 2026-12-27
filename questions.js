@@ -1,8 +1,8 @@
 const levels = [
-  { grade: 'גן חובה', name: 'אי הדקלים', topics: ['סופרים עד 20', 'צורות וצללים', 'מה בא אחר כך?'] },
-  { grade: 'כיתה א׳', name: 'אי הפטריות', topics: ['חיבור וחיסור עד 20', 'עשרות ויחידות', 'גדול, קטן או שווה'] },
-  { grade: 'כיתה ב׳', name: 'אי הטחנה', topics: ['מספרים עד 1,000', 'צעדים שווים', 'כפל ב־2, 5 ו־10'] },
-  { grade: 'כיתה ג׳', name: 'אי הטירה', topics: ['לוח הכפל', 'חילוק בלי שארית', 'כפל במאונך וחילוק'] }
+  { grade: 'גן חובה', name: 'אי הדקלים', limit: 10, topics: ['סופרים עד 10', 'צורות וצללים', 'מה בא אחר כך?', 'אותיות בכתב יד'] },
+  { grade: 'כיתה א׳', name: 'אי הפטריות', locked: true, limit: 20, topics: ['חיבור וחיסור עד 20', 'עשרות ויחידות', 'גדול, קטן או שווה', 'סופרים עד 20'] },
+  { grade: 'כיתה ב׳', hidden: true, name: 'אי הטחנה', topics: ['מספרים עד 1,000', 'צעדים שווים', 'כפל ב־2, 5 ו־10'] },
+  { grade: 'כיתה ג׳', hidden: true, name: 'אי הטירה', topics: ['לוח הכפל', 'חילוק בלי שארית', 'כפל במאונך וחילוק'] }
 ]
 
 const random = (min, max) => min + Math.floor(Math.random() * (max - min + 1))
@@ -88,8 +88,11 @@ function sticker(id, shadow = false) {
   return `<span role="img" aria-label="${favorites[id][0]}" class="sticker${shadow?' silhouette':''}" style="--pos:${x}% ${y}%"></span>`
 }
 
-function counting(step, id) {
-  const n = random(...[[1,3],[4,5],[6,10],[11,15],[16,20]][step])
+function counting(step, id, limit) {
+  const bands = limit === 10
+    ? [[1,2],[3,4],[5,6],[7,8],[9,10]]
+    : [[1,3],[4,5],[6,10],[11,15],[16,20]]
+  const n = random(...bands[step])
   const [,plural,sound] = favorites[id]
   const rows = []
   for (let start = 0; start < n; start += 5) {
@@ -98,11 +101,10 @@ function counting(step, id) {
     rows.push(`<div>${row}</div>`)
   }
   return { title:`כמה ${plural} יש כאן?`, sound, visual:`<div class="counting">${rows.join('')}</div>`,
-    answer:n, options:choices(n,1,20), hint:'נספור לפי הסדר. בכל שורה מלאה יש חמישה.' }
+    answer:n, options:choices(n,1,limit), hint:'נספור לפי הסדר. בכל שורה מלאה יש חמישה.' }
 }
 
 function kindergarten(topic, step, cast) {
-  if (topic === 0) return counting(step,cast[step])
   const illustrated = step % 2 === 0
   const ids = illustrated ? [cast[step],...shuffle(cast.filter(id=>id!==cast[step]))] : shuffle([0,1,2,3,4])
   const picture = illustrated ? sticker : shape
@@ -154,11 +156,12 @@ function storyProblem(question, [name, id, items], a, op, b) {
 }
 
 function makeQuestion(level, topic, step, cast, hero) {
-  if (level === 0) {
-    const q = kindergarten(topic,step,cast)
-    if (topic === 0) q.caption = `סופרים עם ${hero[0]}`
+  if (isCounting(level,topic)) {
+    const q = counting(step,cast[step],levels[level].limit)
+    q.caption = `סופרים עם ${hero[0]}`
     return q
   }
+  if (level === 0) return kindergarten(topic,step,cast)
   if (level === 1 && topic === 0) {
     const total = random(step < 2 ? 3 : 11, step < 2 ? 10 : 20)
     const part = random(1,total-1)
@@ -207,9 +210,13 @@ function makeQuestion(level, topic, step, cast, hero) {
   return vertical ? exercise : storyProblem(exercise,hero,a,'×',b)
 }
 
+function isCounting(level,topic) {
+  return (level === 0 && topic === 0) || (level === 1 && topic === 3)
+}
+
 function roundQuestions(level,topic) {
   const questions = []
-  const cast = level === 0 ? nextCast(topic === 0 ? countingBags : puzzleBags) : []
+  const cast = isCounting(level,topic) ? nextCast(countingBags) : level === 0 ? nextCast(puzzleBags) : []
   // Include one Marvel hero and both racing and platforming favorites.
   const heroes = shuffle([
     pick(stories.slice(0,3)), stories[3], stories[4], ...shuffle(stories.slice(5)).slice(0,2)
