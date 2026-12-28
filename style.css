@@ -187,20 +187,15 @@ main{background-repeat:no-repeat}
 .letter-tabs{display:flex;justify-content:center;gap:2%;margin:18px 0}
 .letter-tabs button{font-weight:750;background:white;border:2px solid #d1e2eb;border-radius:18px;width:32%;height:clamp(56px,9vh,82px);font-size:clamp(34px,9vw,52px);box-shadow:0 4px #c5d6df}
 .letter-tabs button[aria-pressed=true]{background:#0f948e;color:white;border-color:#007971;box-shadow:0 4px #045661}
-#example{display:block;width:100%;margin:22px 0;background:#e5f8ff;border:2px solid #b3e6ef;border-radius:24px;padding:10px}
 .word-card{display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;gap:8px;width:100%}
 .word-art{display:block;aspect-ratio:1;background-image:url(assets/alphabet.webp);background-size:400% 400%;background-repeat:no-repeat}
 .word-card .word-art,.word-card .sticker{width:min(28vw,18vh,140px)}
 .word-card .example{font:700 clamp(30px,8vw,48px)/1.2 Rubik,sans-serif}
 .word-card em{font-style:normal;color:#c5421a}
-.big-letter{font-weight:750;line-height:1;font-size:clamp(96px,min(30vw,20vh),175px);color:#0a6d9f}
-#example .example{grid-column:1/-1}
 #practice{width:100%;background:#0c908a;box-shadow:0 4px #05605c;border-color:white;color:white}
 #practice:hover{transform:none}
 .word-game .options .answer{font:750 clamp(40px,11vw,63px)/1 Rubik,sans-serif;width:40%;-webkit-text-stroke:0;text-shadow:none}
 .word-game .visual{flex-direction:column}
-.word-game .visual .word-card{display:flex;flex-direction:column}
-.word-game .visual .word-card .example{font-size:clamp(30px,8vw,38px)}
 .abc-order,.word-clue{display:flex;align-items:center;justify-content:center;gap:.27em}
 .abc-order{line-height:1.1;font-size:clamp(54px,14vw,78px)}
 .abc-order .missing{color:#0b78ab;border-bottom:3px dashed}
@@ -211,8 +206,6 @@ main{background-repeat:no-repeat}
  .lesson{min-height:46px;padding-block:5px}
  #lessons+p{margin:12px 0 0}
  .letter-tabs{margin:10px 0}
- #example{margin:14px 0}
- .word-game .visual .word-card{flex-direction:row;justify-content:space-evenly}
  .word-card .word-art,.word-card .sticker{width:min(24vw,15vh)}
  .word-game h2{font-size:clamp(20px,5.8vw,26px)}
  .word-game #feedback{font-size:16px;margin:12px 0 0}
@@ -222,10 +215,7 @@ main{background-repeat:no-repeat}
 }
 @media(max-height:500px) and (orientation:landscape){
  .word-game .visual{flex-direction:row;gap:20px}
- .abc-order,.big-letter{font-weight:750;line-height:1;font-size:57px}
- #example .example{grid-column:auto}
- #example .word-card{grid-template-columns:repeat(3,1fr)}
- #example{padding:3px}
+ .abc-order{font-weight:750;line-height:1;font-size:57px}
  #lessons{grid-template-columns:repeat(3,minmax(0,1fr))}
  .letter-tabs button{height:46px;font-size:32px}
  .word-game .options .answer{font-size:36px}
@@ -236,4 +226,66 @@ main{background-repeat:no-repeat}
  .lesson{font-size:14px;min-height:46px;padding:5px;gap:4px}
  .lesson .pair-title{font-size:1.35em;white-space:normal}
  #lessons{gap:9px}
+}
+
+.word-art.sheet-a{background-image:url(assets/words-a.webp);background-size:500% 400%}
+.word-art.sheet-b{background-image:url(assets/words-b.webp);background-size:500% 400%}
+.word-card svg{width:min(28vw,18vh,140px)}
+#examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,2vw,12px);margin:18px 0}
+.example-button{display:grid;align-items:center;min-width:0;border:2px solid #d1e6ed;border-radius:20px;background:white;box-shadow:0 4px #bfdce3;padding:12px 0}
+.example-button[aria-pressed=true]{background:#e5f8ff;border-color:#05928c;box-shadow:0 4px #04716d}
+.example-button .word-card,.word-game .options .word-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.example-button .word-card>:first-child{width:min(20vw,14vh,116px);height:min(20vw,14vh,116px)}
+.example-button .word-card .example{font-size:clamp(18px,5.2vw,30px)}
+.known-letters{margin:18px 0}
+.known-letters h3{margin:0 0 10px;font-size:clamp(16px,4vw,21px)}
+.letter-strip{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.letter-strip button{width:calc((100% - 42px)/8);min-width:36px;max-width:52px;min-height:42px;color:#144b73;font-size:clamp(24px,6vw,31px);font-weight:750;border:1px solid #b2d8ed;background:#e5f6ff;border-radius:12px;box-shadow:0 2px #abd2e7}
+.letter-strip .new-letter{background:#fbdd70;border-color:#ffd145;box-shadow:0 2px #d79717}
+.letter-strip button[aria-pressed=true]{color:white;background:#087976;border-color:#045957;box-shadow:0 2px #034a52}
+.word-game.hide-first:not(.help) .example em{font-size:0}
+.word-game.hide-first:not(.help) .example em:after{content:'?';font-size:clamp(28px,8vw,37px);border-bottom:3px dashed;color:#1175a6}
+.word-game .abc-order{direction:rtl}
+.word-game .abc-order span{border-radius:16px;padding:.05em .2em .1em;background:#fff}
+.word-game .abc-order .missing{background:#fff5ce}
+.word-game .word-clue{margin-top:10px}
+.word-game:not(.help) .word-clue{display:none}
+.word-game .visual:has(.abc-order){min-height:clamp(116px,17vh,164px)}
+.word-game .word-clue .word-art,.word-game .word-clue .sticker{width:44px}
+.word-clue svg{width:46px}
+.word-game.word-match .options .answer{background:#fff;border:2px solid #f4d89c;color:#123b60;box-shadow:0 4px #e4bc72;min-height:104px;height:auto;padding:.18em 0}
+.word-game.word-match .options .answer.correct{background:#ceffde;border-color:#16b680}
+.word-game .options .word-card>:first-child{width:min(15vw,10vh,76px);height:min(15vw,10vh,76px)}
+.word-game .options .word-card .example{font-size:clamp(19px,5vw,28px)}
+.word-game .visual .word-card{display:flex;flex-direction:row;justify-content:space-evenly}
+.word-game .visual .word-card>:first-child{width:min(26vw,15vh,120px)}
+.word-game .visual .word-card .example{font-size:clamp(28px,7vw,40px)}
+.word-game .visual:has(.word-card){min-height:clamp(90px,16vh,150px)}
+.word-game .visual:has(.word-card .example){gap:6px}
+@media(max-width:370px){
+ .example-button .word-card .example{font-size:16px}
+ .letter-strip button{min-width:34px;min-height:38px}
+ .word-game .visual .word-card .example{font-size:24px}
+}
+@media(max-height:690px){
+ #examples,.known-letters{margin:12px 0}
+ .example-button{padding:6px 0}
+ .example-button .word-card>:first-child{width:min(16vw,11vh);height:min(16vw,11vh)}
+ .letter-strip{gap:4px}
+ .letter-strip button{min-height:36px}
+ .word-game.word-match .options .answer{padding:4px 0;min-height:78px}
+ .word-game .options .word-card .example{font-size:18px}
+ .word-game .options .word-card{gap:2px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .example-button .word-card{flex-direction:row}
+ .example-button .word-card .example{font-size:20px}
+ .letter-strip button{min-height:32px;width:8%;font-size:22px}
+ .letter-strip{gap:4px}
+ .word-game.word-match .options .answer{min-height:50px}
+ .word-game .options .word-card{flex-direction:row;gap:8px}
+ .word-game .visual:has(.word-card){min-height:64px}
+ .word-game .abc-order{font-size:40px}
+ .word-game .word-clue{margin:0}
+ .word-game .visual:has(.abc-order){min-height:78px}
 }

@@ -19,17 +19,22 @@ function restoreStars(saved) {
   return result
 }
 let stars = new Set()
+const letterTurns = lessons.map(()=>0)
 let muted = false
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey))
   if (saved) {
     stars = restoreStars(saved.stars)
+    lessons.forEach((_,i)=>{
+      const turns = saved.letterTurns?.[i]
+      if (Number.isSafeInteger(turns) && turns >= 0) letterTurns[i] = turns
+    })
     muted = saved.muted === true
   }
 } catch {}
 function save() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({stars:[...stars],muted}))
+    localStorage.setItem(storageKey, JSON.stringify({stars:[...stars],muted,letterTurns}))
   } catch {}
 }
 
@@ -40,6 +45,10 @@ function stopSpeech() {
   clearTimeout(advanceTimer)
   player.onended = null
   player.pause()
+}
+function readQuestion(q) {
+  speak(q.sound)
+  if (!muted && q.listen) player.onended = ()=>speak(q.listen)
 }
 function speak(name) {
   stopSpeech()
@@ -61,7 +70,8 @@ sound.onclick = () => {
     if (muted) player.pause()
     return
   }
-  speak(promptName)
+  if ($('.word-game') && !advancing) readQuestion(questions[step])
+  else speak(promptName)
 }
 const expand = $('#expand')
 if (!document.fullscreenEnabled) expand.hidden = true
@@ -156,7 +166,7 @@ function showLessons() {
         <span class="stage-number">${i+1}</span><span class="pair-title">${title}</span>
         <b aria-hidden="true">${open?'‹':'🔒'}</b></button>`
     }).join('')}</div>
-    <p>כל כוכב פותח את השלב הבא.</p>
+    <p>בכל שלב נכיר שתי אותיות ונחזור על מה שכבר למדנו.</p>
     <button class="link" id="toTopics">חזרה לפעילויות</button>`)
   $('#toTopics').onclick = showTopics
   document.querySelectorAll('.lesson').forEach((button,i)=>button.onclick=()=>study(i))
@@ -167,25 +177,45 @@ function showLessons() {
 function study(i) {
   if (!canPlay(level) || !isLetters(level,topic) || !lessons[i] || (i>0 && !stars.has(lessonStar(i-1)))) return
   unit = i
-  const ids = lessons[i].ids
+  const {ids} = lessons[i]
+  const learned = alphabet.slice(0,ids[1]+1)
   showPanel(`<div class="grade">אותיות דפוס · שלב ${i+1}</div>
     <h2>נכיר את האותיות</h2>
-    <div class="letter-tabs">${ids.map(index=>`<button aria-label="${alphabet[index].letter} כמו ${alphabet[index].word}">${alphabet[index].letter}</button>`).join('')}</div>
-    <button id="example" aria-live="polite"></button>
+    <div class="letter-tabs">${ids.map(id=>`<button>${alphabet[id].letter}</button>`).join('')}</div>
+    <div id="examples" aria-live="polite"></div>
+    ${i>0?`<section class="known-letters">
+      <h3>לפי סדר האלף־בית</h3>
+      <div class="letter-strip" dir="rtl">${learned.map(({letter},j)=>`<button class="${ids.includes(j)?'new-letter':''}">${letter}</button>`).join('')}</div>
+    </section>`:''}
     <button class="topic" id="practice">מתחילים לשחק</button>
     <button class="link" id="toLessons">חזרה לשלבים</button>`)
-  const buttons = document.querySelectorAll('.letter-tabs button')
-  function select(index) {
-    buttons.forEach((button,j)=>button.setAttribute('aria-pressed',index===ids[j]))
-    $('#example').innerHTML = wordCard(index,true)
-    promptName = 'letter-'+index
+  const tabs = document.querySelectorAll('.letter-tabs button')
+  const strip = document.querySelectorAll('.letter-strip button')
+  let selected, example
+  function hear(n) {
+    example = n
+    const entry = vocabulary[selected][n]
+    promptName = entry.sound
+    document.querySelectorAll('.example-button').forEach((button,k)=>button.setAttribute('aria-pressed',n===k))
     speak(promptName)
   }
-  buttons.forEach((button,j)=>button.onclick = ()=>select(ids[j]))
-  $('#example').onclick = ()=>speak(promptName)
+  function select(index) {
+    if (selected===index) return hear((example+1)%vocabulary[index].length)
+    selected = index
+    tabs.forEach((button,j)=>button.setAttribute('aria-pressed',index===ids[j]))
+    strip.forEach((button,j)=>button.setAttribute('aria-pressed',index===j))
+    $('#examples').innerHTML = vocabulary[index].map(item=>
+      `<button class="example-button" aria-label="${item.letter} כמו ${item.word}">${wordCard(item)}</button>`).join('')
+    document.querySelectorAll('.example-button').forEach((button,j)=>button.onclick = ()=>hear(j))
+    hear(letterTurns[unit]%vocabulary[index].length)
+  }
+  tabs.forEach((button,j)=>button.onclick = ()=>select(ids[j]))
+  strip.forEach((button,j)=>button.onclick = ()=>select(j))
   $('#toLessons').onclick = showLessons
   $('#practice').onclick = () => {
-    questions = lessonQuestions(unit)
+    questions = lessonQuestions(unit,letterTurns[unit])
+    letterTurns[unit]++
+    save()
     step = 0
     ask()
   }
@@ -215,9 +245,11 @@ function ask() {
     <div class="actions"><button id="hint" class="link">רמז</button><button id="repeat" class="link">שמיעה חוזרת</button></div>`)
   if (q.reveal) {
     panel.classList.add('word-game')
+    if (q.hideFirst) panel.classList.add('hide-first')
+    if (q.match) panel.classList.add('word-match')
     $('.options').dir = 'rtl'
   }
-  $('#repeat').onclick = ()=>speak(q.sound)
+  $('#repeat').onclick = ()=>readQuestion(q)
   $('#hint').onclick = () => {
     panel.classList.add('help')
     $('#feedback').textContent = q.hint
@@ -268,7 +300,7 @@ function ask() {
     }
   })
   // Introduce a new instruction once. The replay button stays available.
-  if (step === 0 || questions[step-1].sound !== q.sound) speak(promptName)
+  if (q.reveal || step === 0 || questions[step-1].sound !== q.sound) readQuestion(q)
   else stopSpeech()
 }
 
